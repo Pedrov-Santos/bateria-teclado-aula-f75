@@ -1,0 +1,6 @@
+# Gerado pela compilação e pelo uso; os backups são do teclado de cada pessoa
+*.exe
+backups/
+*.f75
+ultima-leitura.txt
+quadros.log
