@@ -320,7 +320,7 @@ sealed class Monitor2G
 
     void Raise(Snapshot s) { var h = Changed; if (h != null) h(s); }
 
-    void Log(string text)
+    public void Log(string text)
     {
         if (logPath == null) return;
         try { lock (wake) File.AppendAllText(logPath, DateTime.Now.ToString("HH:mm:ss.fff ") + text + "\r\n"); }
@@ -486,6 +486,8 @@ sealed class MainForm : Form
     readonly BatteryView view = new BatteryView();
     readonly Button button = new Button(), settings = new Button();
     SettingsForm settingsForm;
+    readonly string turnPath = Path.Combine(Application.StartupPath, "giro.txt");
+    KnobChoice turn = new KnobChoice(); KnobRemap remap;
     readonly NotifyIcon tray = new NotifyIcon();
     readonly Monitor2G monitor;
     Snapshot current;
@@ -528,6 +530,7 @@ sealed class MainForm : Form
         if (monitor != null)
         {
             tray.Visible = true;
+            turn = KnobChoice.Load(turnPath); StartTurn();
             IntPtr force = Handle;   // BeginInvoke exige o handle, mesmo com a janela oculta
             monitor.Changed += s => { try { BeginInvoke(new Action(() => Display(s))); } catch (InvalidOperationException) { } };
         }
@@ -570,12 +573,29 @@ sealed class MainForm : Form
         if (monitor != null) monitor.Refresh();
     }
 
+    void StartTurn()
+    {
+        if (remap != null) { remap.Dispose(); remap = null; }
+        if (monitor != null && turn.Action != KnobAction.Keyboard) remap = new KnobRemap(turn, monitor.Log);
+    }
+
+    void ChangeTurn()
+    {
+        turn = settingsForm.Turn; StartTurn();
+        string error = remap != null && !remap.Working ? "O Windows não deixou o app trocar a função do giro." : null;
+        try { turn.Save(turnPath); }
+        catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; error = "A escolha do giro vale agora, mas não pôde ser guardada: " + e.Message; }
+        if (error != null) MessageBox.Show(settingsForm, error, settingsForm.Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+    }
+
     public void OpenSettings()
     {
         if (monitor != null) monitor.Refresh();
         if (settingsForm != null) { settingsForm.WindowState = FormWindowState.Normal; settingsForm.Activate(); return; }
         settingsForm = new SettingsForm(Path.Combine(Application.StartupPath, "backups"));
         settingsForm.Icon = (Icon)Icon.Clone();
+        settingsForm.Turn = turn;
+        settingsForm.TurnChanged += ChangeTurn;
         settingsForm.FormClosed += delegate { settingsForm = null; };
         settingsForm.ShowBattery(current);
         settingsForm.Show(); settingsForm.Activate();
@@ -672,6 +692,7 @@ sealed class MainForm : Form
         // Fechar a janela só a esconde; o app continua na bandeja.
         if (!exiting && e.CloseReason == CloseReason.UserClosing) { e.Cancel = true; Hide(); return; }
         tray.Visible = false;
+        if (remap != null) remap.Dispose();
         SystemEvents.UserPreferenceChanged -= OnPreference;
         base.OnFormClosing(e);
     }

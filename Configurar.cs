@@ -380,21 +380,57 @@ sealed class SettingsForm : Form
         Ui.Text(p, "Dormir após", 24, 18, 180); sleep = Ui.Combo(p, 210, 14, 230);
         foreach (int u in SleepUnits) sleep.Items.Add(u == 0 ? "Nunca (gasta bateria)" : u == 1 ? "30 segundos" : u == 2 ? "1 minuto" : u == 3 ? "1 minuto e meio" : u / 2 + " minutos");
         Ui.Text(p, "Botão giratório", 24, 60, 180); knob = Ui.Combo(p, 210, 56, 230, "Volume", "Iluminação");
-        Ui.Text(p, "Sistema", 24, 102, 180); system = Ui.Combo(p, 210, 98, 230, "Windows", "Android", "Mac");
-        Ui.Text(p, "Filtro de toque duplo", 24, 144, 180); debounce = Ui.Combo(p, 210, 140, 230, "0 (mais rápido)", "1", "2", "3", "4 (mais filtro)");
-        Ui.Hint(p, "Aumente se uma tecla sair repetida.", 454, 144, 254, 22);
-        winLock = Ui.Check(p, "Bloquear a tecla Windows (para jogos)", 24, 184, 400);
+        BuildTurn(p);
+        Ui.Text(p, "Sistema", 24, 144, 180); system = Ui.Combo(p, 210, 140, 230, "Windows", "Android", "Mac");
+        Ui.Text(p, "Filtro de toque duplo", 24, 186, 180); debounce = Ui.Combo(p, 210, 182, 230, "0 (mais rápido)", "1", "2", "3", "4 (mais filtro)");
+        Ui.Hint(p, "Aumente se uma tecla sair repetida.", 454, 186, 254, 22);
+        winLock = Ui.Check(p, "Bloquear a tecla Windows (para jogos)", 24, 222, 400);
         sleep.SelectedIndexChanged += delegate { if (sleep.SelectedIndex >= 0 && sleep.SelectedIndex < SleepUnits.Length) Set(LightBlock.Sleep, SleepUnits[sleep.SelectedIndex]); };
         knob.SelectedIndexChanged += delegate { Set(LightBlock.Knob, knob.SelectedIndex); };
         system.SelectedIndexChanged += delegate { Set(LightBlock.System, system.SelectedIndex); };
         debounce.SelectedIndexChanged += delegate { Set(LightBlock.Debounce, debounce.SelectedIndex); };
         winLock.CheckedChanged += delegate { Set(LightBlock.WinLock, winLock.Checked ? 1 : 0); };
 
-        Ui.Text(p, "Cópia de segurança", 24, 240, 300);
-        Ui.Button(p, "Salvar em arquivo…", 24, 268, 200, delegate { SaveFile(); });
-        Ui.Button(p, "Carregar arquivo…", 236, 268, 200, delegate { LoadFile(); });
-        Ui.Button(p, "Voltar ao original", 448, 268, 200, delegate { edit = original.Clone(); Fill(); });
-        Ui.Hint(p, "\"Voltar ao original\" recupera tudo como estava na primeira vez que o app leu este teclado. Nada muda no teclado até você clicar em \"Aplicar no teclado\".", 24, 312, 684, 44);
+        Ui.Text(p, "Cópia de segurança", 24, 266, 300);
+        Ui.Button(p, "Salvar em arquivo…", 24, 294, 200, delegate { SaveFile(); });
+        Ui.Button(p, "Carregar arquivo…", 236, 294, 200, delegate { LoadFile(); });
+        Ui.Button(p, "Voltar ao original", 448, 294, 200, delegate { edit = original.Clone(); Fill(); });
+        Ui.Hint(p, "\"Voltar ao original\" recupera tudo como estava na primeira vez que o app leu este teclado. Nada muda no teclado até você clicar em \"Aplicar no teclado\".", 24, 338, 684, 44);
+    }
+
+    // ---------- Giro do botão: escolha do app, vale na hora e não vai para o teclado ----------
+    public KnobChoice Turn = new KnobChoice(); public event Action TurnChanged;
+    ComboBox turn; KeyBox turnLeft, turnRight; Label turnHint, knobHint;
+
+    void BuildTurn(Panel p)
+    {
+        Ui.Text(p, "Giro, com o app aberto", 24, 102, 184);
+        turn = Ui.Combo(p, 210, 98, 230, "Volume (normal)", "Rolar a página", "Rolar para os lados", "Zoom", "Trocar de faixa", "Teclas à escolha");
+        turnLeft = Ui.At(p, new KeyBox { AccessibleName = "Tecla do giro para a esquerda" }, 454, 98, 122, 26);
+        turnRight = Ui.At(p, new KeyBox { AccessibleName = "Tecla do giro para a direita" }, 586, 98, 122, 26);
+        foreach (KeyBox b in new[] { turnLeft, turnRight }) { b.BackColor = Ui.Field; b.Picked += ChangeTurn; }
+        turnHint = Ui.Hint(p, "Vale na hora, não precisa aplicar. Muda também as teclas de volume deste teclado.", 454, 94, 254, 38);
+        knobHint = Ui.Hint(p, "", 454, 52, 254, 38);
+        turn.SelectedIndexChanged += delegate { ChangeTurn(); };
+        turn.Tag = turnLeft.Tag = turnRight.Tag = "app";   // continuam livres na consulta pelo 2.4G
+    }
+
+    void ChangeTurn()
+    {
+        if (filling) return;
+        Turn = new KnobChoice { Action = (KnobAction)turn.SelectedIndex, Left = turnLeft.Value, Right = turnRight.Value };
+        FillTurn();
+        if (TurnChanged != null) TurnChanged();
+    }
+
+    void FillTurn()
+    {
+        bool was = filling; filling = true;
+        turn.SelectedIndex = (int)Turn.Action; turnLeft.Set(Turn.Left); turnRight.Set(Turn.Right);
+        filling = was;
+        bool keys = Turn.Action == KnobAction.Keys, on = Turn.Action != KnobAction.Keyboard;
+        turnLeft.Visible = turnRight.Visible = keys; turnHint.Visible = on && !keys;
+        knobHint.Text = on && edit.Light[LightBlock.Knob] != 0 ? "O giro abaixo só funciona com esta opção em Volume." : keys ? "Clique num campo abaixo e aperte a tecla: giro à esquerda e à direita." : "";
     }
 
     void SaveFile()
@@ -426,7 +462,7 @@ sealed class SettingsForm : Form
     {
         palette.Locked = viewing; winLock.AutoCheck = !viewing;
         if (!viewing) return;
-        foreach (Panel p in pages) foreach (Control c in p.Controls) if (!(c is Label) && c != map && c != layer && c != palette && c != winLock) c.Enabled = false;
+        foreach (Panel p in pages) foreach (Control c in p.Controls) if (!(c is Label) && c != map && c != layer && c != palette && c != winLock && (string)c.Tag != "app") c.Enabled = false;
     }
 
     // Com o cabo, lê para editar. Sem ele, mostra o que veio do 2.4G ou a última leitura, só para consulta.
@@ -464,6 +500,7 @@ sealed class SettingsForm : Form
         palette.Invalidate();
         Pick(side, b[LightBlock.Side]); Pick(knob, b[LightBlock.Knob]); Pick(system, b[LightBlock.System]); Pick(debounce, b[LightBlock.Debounce]);
         Pick(sleep, Array.IndexOf(SleepUnits, (int)b[LightBlock.Sleep])); winLock.Checked = b[LightBlock.WinLock] != 0;
+        FillTurn();
         filling = false;
         paint.Invalidate(); FillKey(false);
         UpdateState();

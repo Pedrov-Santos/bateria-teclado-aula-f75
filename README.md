@@ -31,6 +31,12 @@ O Bluetooth não é suportado.
 - **Aparelho:** tempo para dormir, botão giratório, sistema, filtro de toque duplo e bloqueio da tecla Windows.
 - **Backup:** salvar, carregar e voltar ao original.
 
+**Giro do botão** (só com o app aberto)
+- Rolar a página, rolar para os lados, zoom, trocar de faixa ou teclas à sua escolha.
+- Escolha em **Aparelho > Giro, com o app aberto**. Vale na hora, sem o cabo, desde que o **Botão giratório** esteja em Volume.
+- As teclas de volume deste teclado passam a fazer o mesmo que o giro. O volume de outros aparelhos não muda.
+- Não funciona sobre janelas abertas como administrador.
+
 ## Instalar
 
 Precisa de Windows 10 ou 11 de 64 bits.
@@ -78,15 +84,15 @@ Para ver a bateria sem o app, com a chave em 2.4G, segure `Fn + B`: as teclas de
 ## O que não faz
 
 - Gravar macros: não há comando confirmado para isso pelo cabo.
-- Trocar a função de girar o botão, além de volume e iluminação.
+- Gravar no teclado outra função para o giro do botão. No próprio teclado, só há volume e iluminação; as outras funções dependem do app aberto.
 - Mostrar a bateria no modo USB.
 - Mostrar a bateria na luz ao lado do `Esc`, que só tem quatro modos fixos.
 
 ## O que já foi testado
 
-Num AULA F75 real: leitura da bateria, leitura das configurações pelo cabo e pelo 2.4G, e gravação com restauração de luz lateral, efeito, paleta, cores por tecla e um atalho com `Fn`.
+Num AULA F75 real: leitura da bateria, leitura das configurações pelo cabo e pelo 2.4G, e gravação com restauração de luz lateral, efeito, paleta, cores por tecla e um atalho com `Fn`. No giro do botão, zoom e rolagem da página, com o teclado no cabo.
 
-Ainda sem teste no teclado: tempo para dormir, botão giratório, sistema, filtro de toque duplo, bloqueio da tecla Windows e troca de teclas da camada normal.
+Ainda sem teste no teclado: giro do botão no 2.4G, rolagem para os lados, troca de faixa, teclas à escolha e volume de outros aparelhos; tempo para dormir, sistema, filtro de toque duplo, bloqueio da tecla Windows e troca de teclas da camada normal.
 
 ## Código
 
@@ -96,6 +102,7 @@ Ainda sem teste no teclado: tempo para dormir, botão giratório, sistema, filtr
 | `Configurar.cs` | Tela de configuração |
 | `F75.cs` | Leitura e gravação pelo cabo, backup |
 | `Consulta24G.cs` | Leitura pelo 2.4G, sem nenhuma gravação |
+| `Giro.cs` | Funções do giro do botão no Windows |
 | `Tabelas.cs` | Efeitos, posições das teclas e ações |
 
 Se for mexer no código, leia antes as regras de segurança no início de `F75.cs`. Alguns comandos desse teclado alteram o firmware.
