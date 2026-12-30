@@ -33,16 +33,23 @@ O Bluetooth não é suportado.
 
 ## Instalar
 
-Precisa de Windows 10 ou 11 de 64 bits. Não é preciso instalar mais nada: o compilador já vem no Windows.
+Precisa de Windows 10 ou 11 de 64 bits.
 
-1. Clique em **Code > Download ZIP** nesta página e extraia numa pasta em que você possa gravar, como Documentos.
-2. Abra o PowerShell nessa pasta e rode:
+1. Baixe o `BateriaTeclado.zip` na [página de versões](https://github.com/Pedrov-Santos/bateria-teclado-aula-f75/releases/latest).
+2. Extraia numa pasta em que você possa gravar, como Documentos. O app guarda o backup do teclado nessa pasta.
+3. Abra o `BateriaTeclado.exe`.
 
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File compilar.ps1
-   ```
+O arquivo não é assinado, então o Windows pode mostrar um aviso ao abrir. Se preferir, gere o app você mesmo.
 
-3. Abra o `BateriaTeclado.exe` que apareceu na pasta.
+### Gerar a partir do código
+
+Não é preciso instalar nada: o compilador já vem no Windows. Clique em **Code > Download ZIP**, extraia, abra o PowerShell na pasta e rode:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File compilar.ps1
+```
+
+### Encerrar
 
 Fechar a janela não encerra o app. Para encerrar, clique com o botão direito no ícone perto do relógio e escolha **Sair**.
 
